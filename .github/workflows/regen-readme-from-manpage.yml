@@ -1,0 +1,28 @@
+name: regen README.md from man page roff script
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'dmt.1.in'
+
+permissions:
+  contents: write
+
+jobs:
+  build-readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Pandoc
+        run: sudo apt-get update && sudo apt-get install -y pandoc
+
+      - name: Convert roff to Markdown
+        run: pandoc -f man -t gfm dmt.1.in -o README.md
+
+      - name: Commit updated README
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Update README.md"
+          file_pattern: README.md

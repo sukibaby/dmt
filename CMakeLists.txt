@@ -3,7 +3,6 @@ set(DMT_VERSION "0.1.6" CACHE STRING "Program version")
 project(DebianMirrorTester VERSION ${DMT_VERSION} LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -Wpedantic")
 find_package(CURL 7.55.0 REQUIRED)
 
 include_directories(${PROJECT_SOURCE_DIR}/include)
@@ -15,7 +14,11 @@ set(SOURCES
 )
 add_executable(dmt ${SOURCES})
 target_link_libraries(dmt PRIVATE CURL::libcurl)
-target_compile_options(dmt PRIVATE -O3)
+if(MSVC)
+    target_compile_options(dmt PRIVATE /W4 /O2)
+else()
+    target_compile_options(dmt PRIVATE -Wall -Wextra -Wpedantic -O3)
+endif()
 
 # CPack configuration below
 option(WITH_CPACK "Enable CPack configuration for packaging" OFF)

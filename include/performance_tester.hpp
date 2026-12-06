@@ -6,21 +6,20 @@
 #include <string>
 #include <vector>
 
-#define IS_CURLE_OKAY                                                                                                  \
-    if (Res != CURLE_OK)                                                                                               \
-    {                                                                                                                  \
-        if (Res == CURLE_COULDNT_RESOLVE_HOST)                                                                         \
-            ErrorMessage = "DNS resolution failed";                                                                    \
-        else if (Res == CURLE_OPERATION_TIMEDOUT)                                                                      \
-            ErrorMessage = "Time limit of " + std::to_string(TimeoutMs) + " ms reached - moving on";                   \
-        else                                                                                                           \
-            ErrorMessage = curl_easy_strerror(Res);                                                                    \
-        curl_easy_cleanup(curl);                                                                                       \
-        return -1.0;                                                                                                   \
+#define IS_CURLE_OKAY                                                          \
+    if (Res != CURLE_OK) {                                                     \
+        if (Res == CURLE_COULDNT_RESOLVE_HOST)                                 \
+            ErrorMessage = "DNS resolution failed";                            \
+        else if (Res == CURLE_OPERATION_TIMEDOUT)                              \
+            ErrorMessage = "Time limit of " + std::to_string(TimeoutMs) +      \
+                           " ms reached - moving on";                          \
+        else                                                                   \
+            ErrorMessage = curl_easy_strerror(Res);                            \
+        curl_easy_cleanup(curl);                                               \
+        return -1.0;                                                           \
     }
 
-struct PerformanceResult
-{
+struct PerformanceResult {
     DebianMirror Mirror;
     double TransferDelayMs;
     double DownloadSpeedMbps;
@@ -28,8 +27,7 @@ struct PerformanceResult
     std::string ErrorMessage;
 };
 
-class PerformanceTester
-{
+class PerformanceTester {
   public:
     // Default timeout set to 1 minute, represented as milliseconds.
     // Most requests won't take anywhere near this long, but I don't
@@ -39,7 +37,8 @@ class PerformanceTester
     static constexpr long DefaultTimeoutMs = 60000;
 
     static PerformanceResult testMirror(const DebianMirror &Mirror);
-    static std::vector<PerformanceResult> testAllMirrors(const std::vector<DebianMirror> &Mirrors);
+    static std::vector<PerformanceResult>
+    testAllMirrors(const std::vector<DebianMirror> &Mirrors);
 
     inline static std::atomic<long> RequestTimeoutMs{DefaultTimeoutMs};
 
@@ -51,9 +50,11 @@ class PerformanceTester
 
     // Returns the latency in milliseconds, or -1 if failed
     // Measures latency; on failure returns -1 and fills error_message.
-    static double measureLatencyMs(const std::string &Url, std::string &ErrorMessage);
+    static double measureLatencyMs(const std::string &Url,
+                                   std::string &ErrorMessage);
 
     // Returns the download speed in Mbps, or -1 if failed
     // Measures download speed; on failure returns -1 and fills ErrorMessage.
-    static double measureDownloadSpeedMbps(const std::string &Url, std::string &ErrorMessage);
+    static double measureDownloadSpeedMbps(const std::string &Url,
+                                           std::string &ErrorMessage);
 };

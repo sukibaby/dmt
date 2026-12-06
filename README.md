@@ -18,17 +18,18 @@ mirrors based on download speed. By default, 5 results are shown.
 
 # OPTIONS
 
-**--country *CODE***  
+**--country *CODES***  
 Filter mirrors by ISO 3166-1 alpha-2 country code (e.g., US, GB, FR).
-Only tests mirrors located in the specified country.
+Separate multiple country codes with commas (e.g., US,CA). Only tests
+mirrors located in the specified country or countries.
 
 **--no-official-mirrors**  
 Exclude debian.org mirrors from testing. Tests only community mirrors.
 
 **--only-official-mirrors**  
 Test only official debian.org mirrors. Ignores community mirrors. Can be
-combined with **--country** to test official mirrors in a specific
-country.
+combined with **--country** to test official mirrors in the specified
+country or countries.
 
 **--count *NUMBER***  
 Number of top results to display for latency and speed rankings. Default

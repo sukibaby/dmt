@@ -20,10 +20,10 @@ jobs:
       matrix:
         include:
           - arch: x86_64
-            runner: ubuntu-24.04
+            runner: ubuntu-latest
             pkg_arch: amd64
           - arch: arm64
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-latest-arm
             pkg_arch: arm64
 
     runs-on: ${{ matrix.runner }}

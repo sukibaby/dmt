@@ -58,7 +58,7 @@ int myStoi(const char *flag, const char *inputStr)
 std::string howdy()
 {
     std::ostringstream Out;
-    Out << R"(  --country <code>              Filter mirrors by country. Uses ISO 3166-1 alpha-2 country codes (such as FR, DE, US, CN, etc.)
+    Out << R"(  --country <codes>             Filter mirrors by country. Uses ISO 3166-1 alpha-2 country codes (such as FR, DE, US, CN, etc.). Separate multiple codes with commas.
   --no-official-mirrors         Exclude debian.org mirrors
   --only-official-mirrors       Only test debian.org mirrors
   --count <number>              Number of top results to display. Default is 5.
@@ -110,16 +110,16 @@ inline void printTopResults(std::ostream &Out, const std::vector<T> &Source, int
 // Filter Debian mirrors by country and official status.
 // Returns a vector of mirrors matching the given filters.
 std::vector<DebianMirror> filterMirrors(const std::vector<DebianMirror> &Mirrors, bool ExcludeOfficial,
-                                        bool OnlyOfficial, const std::string &Location)
+                                        bool OnlyOfficial, const std::vector<std::string> &CountryNames)
 {
     std::vector<DebianMirror> Filtered;
     Filtered.reserve(Mirrors.size());
-    std::string TargetCountry = dmt::countryCodeToName(Location);
 
     for (const auto &Mirror : Mirrors)
     {
         bool IsOfficial = dm_url(Mirror).find("debian.org") != std::string::npos;
-        bool MatchesLocation = Location.empty() || dm_country(Mirror) == TargetCountry;
+        bool MatchesLocation = CountryNames.empty() ||
+                               std::find(CountryNames.begin(), CountryNames.end(), dm_country(Mirror)) != CountryNames.end();
 
         if (!MatchesLocation)
             continue;
@@ -141,6 +141,7 @@ int main(int argc, char *argv[])
 {
     // Setup default arguments
     std::string Location;
+    std::vector<std::string> CountryNames;
     bool CountrySpecified = false;
     bool ExcludeOfficial = false;
     bool OnlyOfficial = false;
@@ -163,7 +164,7 @@ int main(int argc, char *argv[])
         if (Arg == "--country" && i + 1 < argc)
         {
             CountrySpecified = true;
-            Location = dmt::normalizeCountryCode(argv[++i]);
+            Location = argv[++i];
         }
         else if (Arg == "--no-official-mirrors")
         {
@@ -225,21 +226,33 @@ int main(int argc, char *argv[])
         }
     }
 
-    // Validate that --country was given a valid code
+    // Validate that --country was given one or more valid codes
     if (CountrySpecified && Location.empty())
     {
         std::cerr << "Error: --country requires a valid ISO 3166-1 alpha-2 country code\n";
         return 1;
     }
 
-    // Validate country code
     if (!Location.empty())
     {
-        std::string TargetCountry = dmt::countryCodeToName(Location);
-        if (TargetCountry.empty())
+        std::string_view Remaining(Location);
+        while (true)
         {
-            std::cerr << "Error: Invalid country code '" << Location << "'\n";
-            return 1;
+            const size_t Comma = Remaining.find(',');
+            const std::string_view RawCode = Remaining.substr(0, Comma);
+            const std::string Code = RawCode.size() == 2 ? dmt::normalizeCountryCode(RawCode) : "";
+            const std::string CountryName = dmt::countryCodeToName(Code);
+
+            if (CountryName.empty())
+            {
+                std::cerr << "Error: Invalid country code '" << RawCode << "'\n";
+                return 1;
+            }
+
+            CountryNames.push_back(CountryName);
+            if (Comma == std::string_view::npos)
+                break;
+            Remaining.remove_prefix(Comma + 1);
         }
     }
 
@@ -250,17 +263,15 @@ int main(int argc, char *argv[])
     {
         if (!Location.empty())
         {
-            std::string TargetCountry = dmt::countryCodeToName(Location);
-            if (!TargetCountry.empty())
+            std::cout << "Using official mirrors for ";
+            for (size_t i = 0; i < CountryNames.size(); ++i)
             {
-                std::cout << "Using official mirrors for " << TargetCountry << "...\n";
-                Mirrors = MirrorFetcher::getOfficialMirrors(TargetCountry);
+                if (i > 0)
+                    std::cout << ", ";
+                std::cout << CountryNames[i];
             }
-            else
-            {
-                std::cerr << "Error: Invalid country code '" << Location << "'\n";
-                return 1;
-            }
+            std::cout << "...\n";
+            Mirrors = filterMirrors(MirrorFetcher::getOfficialMirrors(), false, true, CountryNames);
         }
         else
         {
@@ -286,7 +297,7 @@ int main(int argc, char *argv[])
     // Apply filtering only if we fetched from the web (not using predefined official mirrors)
     if (!OnlyOfficial)
     {
-        Mirrors = filterMirrors(Mirrors, ExcludeOfficial, OnlyOfficial, Location);
+        Mirrors = filterMirrors(Mirrors, ExcludeOfficial, OnlyOfficial, CountryNames);
         if (CountrySpecified || ExcludeOfficial)
             std::cout << "After filtering: " << Mirrors.size() << " mirrors.\n";
     }

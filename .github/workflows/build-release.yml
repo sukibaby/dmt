@@ -1,9 +1,11 @@
 name: DMT workflow auto-release
 
+### note for new release be sure to name it v#
+
 on:
   push:
-    branches:
-      - main
+    tags:
+      - 'v*'
 
 permissions:
   contents: write
@@ -33,28 +35,17 @@ jobs:
           fetch-depth: 1
           fetch-tags: true
 
-      - name: Calculate next version
+      - name: Read version from tag
         run: |
-          git fetch --force --prune --tags origin
-          LATEST_TAG=$(git tag -l "v[0-9]*.[0-9]*.[0-9]*" "[0-9]*.[0-9]*.[0-9]*" --sort=-version:refname | head -n1)
-          LATEST_TAG=${LATEST_TAG#v}
-
-          if [ -z "$LATEST_TAG" ]; then
-            VERSION=0.1.0
-          else
-            IFS=. read -r MAJOR MINOR PATCH <<< "$LATEST_TAG"
-            PATCH=$((PATCH + 1))
-            VERSION="${MAJOR}.${MINOR}.${PATCH}"
+          TAG="$GITHUB_REF_NAME"
+          VERSION="${TAG#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid release tag: $TAG (expected vMAJOR.MINOR.PATCH)"
+            exit 1
           fi
 
-          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
-          while git ls-remote --tags --quiet origin "refs/tags/v$VERSION" "refs/tags/$VERSION" | grep -q .; do
-            PATCH=$((PATCH + 1))
-            VERSION="${MAJOR}.${MINOR}.${PATCH}"
-          done
-
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "Next version: $VERSION"
+          echo "Building release tag: $TAG"
 
       - name: Install dependencies
         run: |
@@ -76,8 +67,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG="v$VERSION"
-          TITLE="Release v$VERSION"
+          TAG="$GITHUB_REF_NAME"
+          TITLE="Release $TAG"
 
           # Create once, otherwise upload into the existing release. --clobber lets later runners replace same-named assets.
           if gh release view "$TAG" >/dev/null 2>&1; then
